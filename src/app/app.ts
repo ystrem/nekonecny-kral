@@ -10,9 +10,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { GameEngine } from './game/engine';
-import { INITIAL_PLAYER_STATS, INITIAL_QUESTS } from './game/rules';
-import { GameState, PlayerStats, PlayerWeapon, Quest } from './game/types';
+import { GameEngine2D } from './game/engine-2d';
+import { clampPlayerCount, getControlLabel, INITIAL_PLAYER_STATS, INITIAL_QUESTS } from './game/rules';
+import {
+  BossHudSnapshot,
+  GamepadSlotStatus,
+  GameState,
+  HeroHudSnapshot,
+  PlayerCount,
+  PlayerStats,
+  PlayerWeapon,
+  Quest,
+} from './game/types';
 
 @Component({
   selector: 'app-root',
@@ -22,28 +31,40 @@ import { GameState, PlayerStats, PlayerWeapon, Quest } from './game/types';
   styleUrl: './app.css',
 })
 export class App implements OnInit, AfterViewInit, OnDestroy {
-  // View child for the WebGL Canvas container
   public canvasContainer = viewChild<ElementRef<HTMLDivElement>>('canvasContainer');
+  private engine: GameEngine2D | null = null;
 
-  // Game Engine instance
-  private engine: GameEngine | null = null;
+  public readonly playerCountOptions: readonly PlayerCount[] = [1, 2, 3, 4];
 
-  // Reactive UI Signals
   public gameState = signal<GameState>('title');
+  public selectedPlayerCount = signal<PlayerCount>(4);
   public playerStats = signal<PlayerStats>({ ...INITIAL_PLAYER_STATS });
   public quests = signal<Quest[]>(INITIAL_QUESTS.map((q) => ({ ...q })));
+  public heroes = signal<HeroHudSnapshot[]>([]);
+  public gamepads = signal<GamepadSlotStatus[]>([0, 1, 2, 3].map((index) => ({
+    index,
+    connected: false,
+    id: '',
+    shortName: `Gamepad ${index + 1}`,
+  })));
+  public boss = signal<BossHudSnapshot>({
+    name: 'AZRAK – Pán Trůnu kosti',
+    hp: 1100,
+    maxHp: 1100,
+    active: false,
+    seated: true,
+  });
+  public titanFreed = signal<boolean>(false);
   public activeMessage = signal<{ text: string; type: string } | null>(null);
   public isMuted = signal<boolean>(false);
   public showQuestLog = signal<boolean>(false);
 
-  // Derived state
   public activeQuest = computed(() => {
     return this.quests().find((q) => q.status === 'active') || this.quests()[this.quests().length - 1];
   });
 
-  public hpPercent = computed(() => {
-    const s = this.playerStats();
-    return Math.max(0, Math.min(100, Math.round((s.hp / s.maxHp) * 100)));
+  public connectedGamepadCount = computed(() => {
+    return this.gamepads().filter((g) => g.connected).length;
   });
 
   public energyPercent = computed(() => {
@@ -56,14 +77,31 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
     return Math.max(0, Math.min(100, Math.round((s.titanHeat / s.maxTitanHeat) * 100)));
   });
 
+  public bossHpPercent = computed(() => {
+    const b = this.boss();
+    return Math.max(0, Math.min(100, Math.round((b.hp / Math.max(1, b.maxHp)) * 100)));
+  });
+
+  public heroHpPercent(hero: HeroHudSnapshot): number {
+    return Math.max(0, Math.min(100, Math.round((hero.hp / Math.max(1, hero.maxHp)) * 100)));
+  }
+
+  public controlBadge(hero: HeroHudSnapshot): string {
+    return getControlLabel(hero.inputSource, hero.gamepadIndex);
+  }
+
   private messageTimeout: number | null = null;
+  private shouldAutostart = false;
 
   ngOnInit() {
-    // Check for autostart=1 query param (Ultra Mode requirement)
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
+      const rawPlayers = Number(urlParams.get('players'));
+      if (Number.isFinite(rawPlayers) && rawPlayers >= 1) {
+        this.selectedPlayerCount.set(clampPlayerCount(rawPlayers));
+      }
       if (urlParams.get('autostart') === '1') {
-        setTimeout(() => this.startGame(), 100);
+        this.shouldAutostart = true;
       }
     }
   }
@@ -72,14 +110,24 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
     const container = this.canvasContainer()?.nativeElement;
     if (!container) return;
 
-    this.engine = new GameEngine(container);
+    this.engine = new GameEngine2D(container);
+    this.engine.callbacks = {
+      onStateChange: (state) => this.gameState.set(state),
+      onStatsChange: (stats) => this.playerStats.set({ ...stats }),
+      onQuestsChange: (quests) => this.quests.set([...quests]),
+      onHeroesChange: (heroes) => this.heroes.set(heroes),
+      onGamepadsChange: (slots) => this.gamepads.set(slots),
+      onBossChange: (boss) => this.boss.set(boss),
+      onTitanFreedChange: (freed) => this.titanFreed.set(freed),
+      onMessage: (text, type) => this.showMessage(text, type),
+      onToggleQuestLog: () => this.toggleQuestLog(),
+    };
+    this.engine.setPlayerCount(this.selectedPlayerCount());
 
-    // Sync callbacks
-    this.engine.onStateChange = (state) => this.gameState.set(state);
-    this.engine.onStatsChange = (stats) => this.playerStats.set({ ...stats });
-    this.engine.onQuestsChange = (quests) => this.quests.set([...quests]);
-    this.engine.onMessage = (text, type) => this.showMessage(text, type);
-    this.engine.onToggleQuestLog = () => this.toggleQuestLog();
+    if (this.shouldAutostart) {
+      this.shouldAutostart = false;
+      this.engine.start(this.selectedPlayerCount());
+    }
   }
 
   ngOnDestroy() {
@@ -92,39 +140,56 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  public setPlayerCount(count: PlayerCount) {
+    this.selectedPlayerCount.set(count);
+    this.engine?.setPlayerCount(count);
+  }
+
   public startGame() {
     if (!this.engine) return;
-    this.engine.start();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.engine.start(this.selectedPlayerCount());
+  }
+
+  public restartGame() {
+    if (!this.engine) return;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.engine.restart(this.selectedPlayerCount());
+  }
+
+  public returnToTitle() {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.engine?.returnToTitle();
   }
 
   public pauseGame() {
+    (document.activeElement as HTMLElement | null)?.blur?.();
     this.engine?.pause();
   }
 
   public resumeGame() {
+    (document.activeElement as HTMLElement | null)?.blur?.();
     this.engine?.resume();
-  }
-
-  public restartGame() {
-    this.engine?.restart();
   }
 
   public toggleMute() {
     if (this.engine) {
-      const muted = this.engine.audio.toggleMute();
-      this.isMuted.set(muted);
+      this.isMuted.set(this.engine.audio.toggleMute());
     }
   }
 
   public toggleMount() {
-    this.engine?.toggleMount();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.engine?.toggleMount(0);
   }
 
   public selectWeapon(weapon: PlayerWeapon) {
+    (document.activeElement as HTMLElement | null)?.blur?.();
     this.engine?.switchWeapon(weapon);
   }
 
   public commandRaptors() {
+    (document.activeElement as HTMLElement | null)?.blur?.();
     this.engine?.commandRaptors();
   }
 

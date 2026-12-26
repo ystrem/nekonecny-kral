@@ -2,6 +2,14 @@ export type GameState = 'title' | 'playing' | 'paused' | 'gameover' | 'victory';
 
 export type QuestId = 'quest1' | 'quest2' | 'quest3' | 'quest4';
 
+export type PlayerCount = 1 | 2 | 3 | 4;
+
+export type PlayerWeapon = 'blade' | 'titan_fire' | 'titan_plasma';
+
+export type EnemyType = 'fiend' | 'gargoyle' | 'brute' | 'azrak' | 'violet_skeleton';
+
+export type InputSource = 'keyboard' | 'arrows' | 'gamepad' | 'ai';
+
 export interface Quest {
   id: QuestId;
   title: string;
@@ -11,8 +19,6 @@ export interface Quest {
   maxProgress: number;
   badge: string;
 }
-
-export type PlayerWeapon = 'blade' | 'titan_fire' | 'titan_plasma';
 
 export interface PlayerStats {
   hp: number;
@@ -31,7 +37,48 @@ export interface PlayerStats {
   kills: number;
 }
 
-export type EnemyType = 'fiend' | 'gargoyle' | 'brute' | 'azrak' | 'violet_skeleton';
+export interface HeroConfig {
+  id: number; // 0..3
+  label: string; // H1..H4
+  name: string;
+  primaryColor: string;
+  accentColor: string;
+  weaponColor: string;
+  isSkeleton: boolean;
+  hasHorns: boolean;
+  spawnOffsetX: number;
+  spawnOffsetY: number;
+}
+
+export interface HeroHudSnapshot {
+  id: number;
+  label: string;
+  name: string;
+  color: string;
+  accentColor: string;
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+  mounted: boolean;
+  kills: number;
+  inputSource: InputSource;
+  gamepadIndex: number | null;
+}
+
+export interface GamepadSlotStatus {
+  index: number; // 0..3
+  connected: boolean;
+  id: string;
+  shortName: string;
+}
+
+export interface BossHudSnapshot {
+  name: string;
+  hp: number;
+  maxHp: number;
+  active: boolean;
+  seated: boolean;
+}
 
 export interface DamageResult {
   damage: number;
