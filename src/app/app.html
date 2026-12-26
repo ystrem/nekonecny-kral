@@ -1,0 +1,516 @@
+<div class="relative w-screen h-screen overflow-hidden bg-neutral-950 font-sans text-neutral-100 select-none">
+  <!-- 3D WebGL Canvas Viewport -->
+  <div #canvasContainer class="absolute inset-0 w-full h-full z-0"></div>
+
+  <!-- TITLE SCREEN -->
+  @if (gameState() === 'title') {
+    <div class="absolute inset-0 z-20 flex flex-col justify-between p-8 sm:p-12 pointer-events-auto bg-gradient-to-t from-neutral-950/90 via-neutral-950/40 to-neutral-950/60">
+      <!-- Top Crest & Subtitle -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-red-950/80 border border-red-500/40 flex items-center justify-center text-red-400">
+            <mat-icon class="text-2xl">shield</mat-icon>
+          </div>
+          <div>
+            <span class="text-xs font-bold tracking-widest uppercase text-red-500">Deník vyvoleného bojovníka</span>
+            <p class="text-sm text-neutral-400">Pekelná pevnost · Trůn kosti · Vláda Azraka</p>
+          </div>
+        </div>
+        <button
+          (click)="toggleMute()"
+          type="button"
+          class="w-10 h-10 rounded-lg bg-neutral-900/80 border border-neutral-700/50 flex items-center justify-center text-neutral-300 hover:text-white hover:bg-neutral-800 transition-colors"
+          [attr.aria-label]="isMuted() ? 'Zapnout zvuk' : 'Ztlumit zvuk'"
+        >
+          <mat-icon>{{ isMuted() ? 'volume_off' : 'volume_up' }}</mat-icon>
+        </button>
+      </div>
+
+      <!-- Center Title Lockup & Emblem -->
+      <div class="max-w-2xl my-auto">
+        <!-- Bespoke Inline SVG Title Lockup -->
+        <div class="mb-4">
+          <svg viewBox="0 0 540 90" class="w-full max-w-lg h-auto filter drop-shadow-[0_4px_16px_rgba(220,38,38,0.5)]">
+            <defs>
+              <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="45%" stop-color="#fca5a5" />
+                <stop offset="75%" stop-color="#ef4444" />
+                <stop offset="100%" stop-color="#a855f7" />
+              </linearGradient>
+            </defs>
+            <!-- Crown / Sword Crest -->
+            <path d="M 270 5 L 285 24 L 270 36 L 255 24 Z" fill="#f59e0b" />
+            <path d="M 240 18 L 250 28 L 235 32 Z" fill="#dc2626" />
+            <path d="M 300 18 L 290 28 L 305 32 Z" fill="#9333ea" />
+            <!-- Main Title Text -->
+            <text x="270" y="62" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="34" letter-spacing="4" fill="url(#titleGrad)">
+              NEKONEČNÝ KRÁL
+            </text>
+            <text x="270" y="84" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="14" letter-spacing="8" fill="#cbd5e1">
+              TRŮN KOSTI & PÁD AZRAKA
+            </text>
+          </svg>
+        </div>
+
+        <p class="text-neutral-300 text-base sm:text-lg mb-8 leading-relaxed max-w-xl text-shadow">
+          Azrak povstává z Trůnu kosti! Slouží mu fialovo-rudokrvácený kostlivý T-Rex i legie fialových koster.
+          Spoj se s Kostlivým Kaiem, zlom Azrakovu nadvládu, osedlej krvácejícího titána a usedni na Trůn kosti jako Nekonečný král!
+        </p>
+
+        <!-- Start CTA Handshake -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+          <button
+            data-start="true"
+            (click)="startGame()"
+            type="button"
+            class="px-8 py-4 bg-gradient-to-r from-red-600 via-rose-600 to-purple-600 hover:from-red-500 hover:to-purple-500 text-white font-extrabold tracking-wider rounded-xl shadow-lg shadow-red-950/60 transform active:scale-95 transition-all flex items-center justify-center gap-3 cursor-pointer group"
+          >
+            <mat-icon class="group-hover:translate-x-1 transition-transform">swords</mat-icon>
+            <span>VSTOUPIT DO BOJE</span>
+          </button>
+
+          <button
+            (click)="toggleQuestLog()"
+            type="button"
+            class="px-6 py-4 bg-neutral-900/80 hover:bg-neutral-800 border border-neutral-700/60 text-neutral-200 font-bold tracking-wide rounded-xl transition-all flex items-center justify-center gap-2"
+          >
+            <mat-icon>menu_book</mat-icon>
+            <span>ÚKOLNÍK (4 ÚKOLY)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Control Hint Line -->
+      <div class="border-t border-neutral-800/80 pt-4 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-2">
+        <p class="font-mono tracking-wide">
+          WASD Pohyb · Mezerník / Klik Útok · T Osedlat Titána · 1/2/3 Zbraně & Dechy · F Smečka dravců · Esc Pauza
+        </p>
+        <span class="text-neutral-500 font-mono">Verze 1.0.0 · 60 FPS PBR Simulation</span>
+      </div>
+    </div>
+  }
+
+  <!-- PLAYING HUD (World-Matched, Low-Occlusion, >=85% Unobstructed) -->
+  @if (gameState() === 'playing') {
+    <div class="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
+      <!-- TOP PERIMETER CLUSTERS -->
+      <div class="flex items-start justify-between w-full">
+        <!-- TOP-LEFT: Player Vitality & Combat Gauge -->
+        <div class="pointer-events-auto bg-neutral-950/85 border border-red-950/50 rounded-2xl p-4 shadow-xl max-w-xs w-full">
+          <!-- Hero Header -->
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-red-500 shadow-sm shadow-red-500"></span>
+              <span class="text-xs font-black tracking-wider uppercase text-neutral-200">
+                {{ playerStats().isMounted ? 'KRVÁCEJÍCÍ KOSTLIVÝ T-REX' : 'VYVOLENÝ BOJOVNÍK' }}
+              </span>
+            </div>
+            <span class="text-xs font-mono font-bold tabular-nums text-neutral-300">
+              {{ playerStats().hp }} / {{ playerStats().maxHp }} HP
+            </span>
+          </div>
+
+          <!-- Continuous HP Bar -->
+          <div class="w-full h-3 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800 mb-2.5">
+            <div
+              class="h-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 transition-all duration-150"
+              [style.width.%]="hpPercent()"
+            ></div>
+          </div>
+
+          <!-- Energy & Kai Synergy -->
+          <div class="grid grid-cols-2 gap-2 text-[11px] font-mono mb-3">
+            <div>
+              <div class="flex justify-between text-neutral-400 mb-0.5">
+                <span>ENERGIE</span>
+                <span class="tabular-nums text-cyan-400">{{ playerStats().energy.toFixed(0) }}</span>
+              </div>
+              <div class="w-full h-1.5 bg-neutral-900 rounded-full overflow-hidden">
+                <div class="h-full bg-cyan-500" [style.width.%]="energyPercent()"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-neutral-400 mb-0.5">
+                <span>KAI SYNERGIE</span>
+                <span class="tabular-nums text-purple-400">{{ playerStats().kaiSynergy }}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-neutral-900 rounded-full overflow-hidden">
+                <div class="h-full bg-purple-500" [style.width.%]="playerStats().kaiSynergy"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Titan Heat Bar (if mounted or warm) -->
+          @if (playerStats().isMounted || playerStats().titanHeat > 0) {
+            <div class="mb-3 pt-2 border-t border-neutral-800/60">
+              <div class="flex justify-between text-[11px] font-mono text-neutral-300 mb-1">
+                <span class="flex items-center gap-1 text-amber-400">
+                  <mat-icon class="text-xs leading-none">local_fire_department</mat-icon>
+                  ŽÁR TITÁNA
+                </span>
+                <span class="tabular-nums font-bold" [class.text-red-400]="titanHeatPercent() > 80">
+                  {{ titanHeatPercent() }}%
+                </span>
+              </div>
+              <div class="w-full h-2 bg-neutral-900 rounded-full overflow-hidden">
+                <div
+                  class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 transition-all"
+                  [style.width.%]="titanHeatPercent()"
+                ></div>
+              </div>
+            </div>
+          }
+
+          <!-- Active Weapon Slots -->
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button
+              type="button"
+              (click)="selectWeapon('blade')"
+              class="px-2 py-1.5 rounded-lg border text-center transition-all cursor-pointer"
+              [class.bg-red-950]="playerStats().activeWeapon === 'blade'"
+              [class.border-red-500]="playerStats().activeWeapon === 'blade'"
+              [class.bg-neutral-900]="playerStats().activeWeapon !== 'blade'"
+              [class.border-neutral-800]="playerStats().activeWeapon !== 'blade'"
+            >
+              <div class="text-[9px] text-neutral-400">[1] MEČ</div>
+              <div class="text-[10px] font-bold text-red-300">Černá čepel</div>
+            </button>
+
+            <button
+              type="button"
+              (click)="selectWeapon('titan_fire')"
+              class="px-2 py-1.5 rounded-lg border text-center transition-all cursor-pointer"
+              [class.bg-orange-950]="playerStats().activeWeapon === 'titan_fire'"
+              [class.border-orange-500]="playerStats().activeWeapon === 'titan_fire'"
+              [class.bg-neutral-900]="playerStats().activeWeapon !== 'titan_fire'"
+              [class.border-neutral-800]="playerStats().activeWeapon !== 'titan_fire'"
+              [class.opacity-50]="!playerStats().isMounted"
+            >
+              <div class="text-[9px] text-neutral-400">[2] PLAMEN</div>
+              <div class="text-[10px] font-bold text-orange-300">Rudý žár</div>
+            </button>
+
+            <button
+              type="button"
+              (click)="selectWeapon('titan_plasma')"
+              class="px-2 py-1.5 rounded-lg border text-center transition-all cursor-pointer"
+              [class.bg-purple-950]="playerStats().activeWeapon === 'titan_plasma'"
+              [class.border-purple-500]="playerStats().activeWeapon === 'titan_plasma'"
+              [class.bg-neutral-900]="playerStats().activeWeapon !== 'titan_plasma'"
+              [class.border-neutral-800]="playerStats().activeWeapon !== 'titan_plasma'"
+              [class.opacity-50]="!playerStats().isMounted"
+            >
+              <div class="text-[9px] text-neutral-400">[3] PLAZMA</div>
+              <div class="text-[10px] font-bold text-purple-300">Fialový paprsek</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- TOP-CENTER: Active Quest Objective Banner -->
+        <div class="pointer-events-auto flex flex-col items-center">
+          <div class="bg-neutral-950/85 border border-amber-600/40 rounded-full px-5 py-2 shadow-lg flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span class="text-xs font-mono font-bold text-amber-300 uppercase tracking-wider">
+              {{ activeQuest().badge }}: {{ activeQuest().title }}
+            </span>
+            <span class="text-xs font-mono tabular-nums text-neutral-300 bg-neutral-900 px-2 py-0.5 rounded-md border border-neutral-700">
+              {{ activeQuest().progress }} / {{ activeQuest().maxProgress }}
+            </span>
+          </div>
+
+          <!-- Dynamic Notification Toast -->
+          @if (activeMessage(); as msg) {
+            <div
+              class="mt-2 px-4 py-1.5 rounded-xl text-xs font-bold tracking-wide shadow-xl transition-all"
+              [class.bg-red-950]="msg.type === 'critical'"
+              [class.border-red-500]="msg.type === 'critical'"
+              [class.text-red-200]="msg.type === 'critical'"
+              [class.bg-purple-950]="msg.type === 'quest'"
+              [class.border-purple-500]="msg.type === 'quest'"
+              [class.text-purple-200]="msg.type === 'quest'"
+              [class.bg-neutral-900]="msg.type === 'info'"
+              [class.border-neutral-700]="msg.type === 'info'"
+              [class.text-neutral-200]="msg.type === 'info'"
+            >
+              {{ msg.text }}
+            </div>
+          }
+        </div>
+
+        <!-- TOP-RIGHT: Score, Combo & Utility Actions -->
+        <div class="pointer-events-auto flex flex-col items-end gap-2">
+          <!-- Stat Cluster -->
+          <div class="bg-neutral-950/85 border border-neutral-800 rounded-2xl p-3 shadow-xl min-w-36 text-right">
+            <div class="text-[10px] font-mono tracking-wider text-neutral-400 uppercase">SKÓRE</div>
+            <div class="text-xl font-black font-mono tabular-nums text-amber-400">
+              {{ playerStats().score }}
+            </div>
+
+            <div class="flex items-center justify-end gap-2 mt-1">
+              <span class="text-[11px] font-mono text-neutral-400">COMBO</span>
+              <span class="text-sm font-extrabold font-mono tabular-nums text-rose-400">
+                x{{ playerStats().combo }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Utility Button Toolbar -->
+          <div class="flex items-center gap-1.5 bg-neutral-950/80 p-1.5 rounded-xl border border-neutral-800">
+            <button
+              (click)="commandRaptors()"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg bg-emerald-950/80 border border-emerald-600/50 hover:bg-emerald-900 text-emerald-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              title="Povel pro smečku dravců [F]"
+            >
+              <mat-icon class="text-sm">pets</mat-icon>
+              <span>SMEČKA [F]</span>
+            </button>
+
+            <button
+              (click)="toggleMount()"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg bg-red-950/80 border border-red-600/50 hover:bg-red-900 text-red-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              title="Osedlat / Sesednout Titána [T]"
+            >
+              <mat-icon class="text-sm">sports_kabaddi</mat-icon>
+              <span>{{ playerStats().isMounted ? 'SESEDNOUT [T]' : 'TITÁN [T]' }}</span>
+            </button>
+
+            <button
+              (click)="toggleMute()"
+              type="button"
+              class="w-8 h-8 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 flex items-center justify-center cursor-pointer"
+              [attr.aria-label]="isMuted() ? 'Zapnout zvuk' : 'Ztlumit zvuk'"
+            >
+              <mat-icon class="text-base">{{ isMuted() ? 'volume_off' : 'volume_up' }}</mat-icon>
+            </button>
+
+            <button
+              (click)="toggleQuestLog()"
+              type="button"
+              class="w-8 h-8 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 flex items-center justify-center cursor-pointer"
+              aria-label="Přepnout úkolník"
+            >
+              <mat-icon class="text-base">menu_book</mat-icon>
+            </button>
+
+            <button
+              (click)="pauseGame()"
+              type="button"
+              class="w-8 h-8 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 flex items-center justify-center cursor-pointer"
+              aria-label="Pauza"
+            >
+              <mat-icon class="text-base">pause</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM CENTER: Collapsible Quest Log Drawer -->
+      @if (showQuestLog()) {
+        <div class="pointer-events-auto self-center max-w-3xl w-full bg-neutral-950/90 border border-neutral-800 rounded-2xl p-4 shadow-2xl backdrop-blur-none">
+          <div class="flex items-center justify-between pb-2 mb-3 border-b border-neutral-800">
+            <div class="flex items-center gap-2">
+              <mat-icon class="text-amber-500 text-lg">auto_stories</mat-icon>
+              <h2 class="text-xs font-black tracking-wider uppercase text-neutral-200">
+                HERNÍ DENÍK & HLAVNÍ ÚKOLNÍK (QUEST LOG)
+              </h2>
+            </div>
+            <button
+              (click)="toggleQuestLog()"
+              type="button"
+              class="text-xs text-neutral-400 hover:text-white flex items-center gap-1 cursor-pointer"
+            >
+              <span>Skrýt</span>
+              <mat-icon class="text-sm">expand_more</mat-icon>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            @for (quest of quests(); track quest.id) {
+              <div
+                class="p-2.5 rounded-xl border transition-all text-xs"
+                [class.bg-amber-950]="quest.status === 'active'"
+                [class.border-amber-500]="quest.status === 'active'"
+                [class.bg-neutral-900]="quest.status === 'completed'"
+                [class.border-emerald-600]="quest.status === 'completed'"
+                [class.bg-neutral-950]="quest.status === 'locked'"
+                [class.border-neutral-800]="quest.status === 'locked'"
+                [class.opacity-50]="quest.status === 'locked'"
+              >
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold font-mono tracking-wider" [class.text-amber-400]="quest.status === 'active'" [class.text-emerald-400]="quest.status === 'completed'">
+                    {{ quest.badge }}: {{ quest.title }}
+                  </span>
+                  @if (quest.status === 'completed') {
+                    <span class="text-[10px] font-bold text-emerald-400 flex items-center gap-0.5">
+                      <mat-icon class="text-xs">check_circle</mat-icon> HOTOVO
+                    </span>
+                  } @else if (quest.status === 'active') {
+                    <span class="text-[10px] font-bold text-amber-400">AKTIVNÍ</span>
+                  } @else {
+                    <span class="text-[10px] text-neutral-500">ZAMČENO</span>
+                  }
+                </div>
+                <p class="text-[11px] text-neutral-400 line-clamp-2 leading-tight mb-2">
+                  {{ quest.description }}
+                </p>
+                <!-- Mini Progress Bar -->
+                <div class="w-full h-1.5 bg-neutral-950 rounded-full overflow-hidden border border-neutral-800">
+                  <div
+                    class="h-full bg-amber-500"
+                    [style.width.%]="(quest.progress / quest.maxProgress) * 100"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- PAUSE MODAL CARD -->
+  @if (gameState() === 'paused') {
+    <div class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-neutral-950/80">
+      <div class="bg-neutral-900 border border-neutral-700/80 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-black tracking-wider text-neutral-100 flex items-center gap-2">
+            <mat-icon class="text-amber-500">pause_circle</mat-icon>
+            HRA POZASTAVENA
+          </h2>
+          <span class="text-xs font-mono text-neutral-400">Stiskni [Esc]</span>
+        </div>
+
+        <p class="text-neutral-300 text-sm mb-6 leading-relaxed">
+          Bitva o osud Pekelné pevnosti a trůn Nekonečného krále čeká na tvé pokračování!
+        </p>
+
+        <!-- Stats Snapshot -->
+        <div class="grid grid-cols-2 gap-3 mb-6 bg-neutral-950 p-3 rounded-xl border border-neutral-800 text-xs font-mono">
+          <div>
+            <span class="text-neutral-500">PORAŽENÍ NEPŘÁTELÉ</span>
+            <div class="text-base font-bold text-neutral-200 tabular-nums">{{ playerStats().kills }}</div>
+          </div>
+          <div>
+            <span class="text-neutral-500">AKTUÁLNÍ SKÓRE</span>
+            <div class="text-base font-bold text-amber-400 tabular-nums">{{ playerStats().score }}</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <button
+            (click)="resumeGame()"
+            type="button"
+            class="w-full py-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <mat-icon>play_arrow</mat-icon>
+            <span>POKRAČOVAT V BOJI</span>
+          </button>
+
+          <button
+            (click)="restartGame()"
+            type="button"
+            class="w-full py-3 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <mat-icon>refresh</mat-icon>
+            <span>RESTARTOVAT BITVU</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- DEFEAT / GAME OVER MODAL CARD -->
+  @if (gameState() === 'gameover') {
+    <div class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-neutral-950/90">
+      <div class="bg-neutral-900 border border-red-900/80 rounded-2xl p-6 max-w-md w-full shadow-2xl text-center">
+        <div class="w-14 h-14 rounded-full bg-red-950/80 border border-red-600 flex items-center justify-center mx-auto mb-4 text-red-500">
+          <mat-icon class="text-3xl">dangerous</mat-icon>
+        </div>
+
+        <h2 class="text-xl font-black tracking-wider text-red-500 mb-2">
+          PADL JSI V BOJI
+        </h2>
+
+        <p class="text-neutral-300 text-sm mb-6 leading-relaxed">
+          Azrak a jeho pekelné hordy zvítězili. Nekonečný trůn zůstává neobsazen!
+          Povstaň znovu s mečem temnoty a ohněm titána!
+        </p>
+
+        <div class="grid grid-cols-2 gap-3 mb-6 bg-neutral-950 p-3 rounded-xl border border-neutral-800 text-xs font-mono text-left">
+          <div>
+            <span class="text-neutral-500">ZÁSAHY V COMBO</span>
+            <div class="text-base font-bold text-rose-400 tabular-nums">x{{ playerStats().combo }}</div>
+          </div>
+          <div>
+            <span class="text-neutral-500">DOSAŽENÉ SKÓRE</span>
+            <div class="text-base font-bold text-amber-400 tabular-nums">{{ playerStats().score }}</div>
+          </div>
+        </div>
+
+        <button
+          data-start="true"
+          (click)="restartGame()"
+          type="button"
+          class="w-full py-3.5 bg-red-600 hover:bg-red-500 text-white font-extrabold tracking-wider rounded-xl transition-all shadow-lg shadow-red-950 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <mat-icon>replay</mat-icon>
+          <span>ZKUSIT ZNOVU</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- VICTORY / ASCENSION TO INFINITE KING MODAL CARD -->
+  @if (gameState() === 'victory') {
+    <div class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-neutral-950/90">
+      <div class="bg-neutral-900 border border-amber-500/80 rounded-2xl p-8 max-w-lg w-full shadow-2xl text-center">
+        <!-- Crown Crest -->
+        <div class="w-16 h-16 rounded-full bg-amber-950/80 border-2 border-amber-400 flex items-center justify-center mx-auto mb-4 text-amber-400 shadow-lg shadow-amber-500/40 animate-bounce">
+          <mat-icon class="text-4xl">workspace_premium</mat-icon>
+        </div>
+
+        <span class="text-xs font-mono font-bold tracking-widest text-amber-400 uppercase">
+          KORUNA VĚČNOSTI ZÍSKÁNA
+        </span>
+
+        <h2 class="text-2xl font-black tracking-widest text-white mt-1 mb-3">
+          NEKONEČNÝ KRÁL
+        </h2>
+
+        <p class="text-neutral-300 text-sm mb-6 leading-relaxed">
+          Azrak definitivně padl! Vystoupal jsi na Trůn kosti, nasadil Korunu věčnosti a společně s
+          Kostlivým Kaiem, osvobozeným krvácejícím kostlivým T-Rexem a armádou hladových dravců vládneš napříč všemi časy a dimenzemi!
+        </p>
+
+        <!-- Mastery Metrics -->
+        <div class="grid grid-cols-3 gap-2.5 mb-6 bg-neutral-950 p-3.5 rounded-xl border border-amber-900/40 text-xs font-mono">
+          <div>
+            <span class="text-neutral-500">ÚKOLY</span>
+            <div class="text-lg font-bold text-emerald-400 tabular-nums">4 / 4</div>
+          </div>
+          <div>
+            <span class="text-neutral-500">KILLS</span>
+            <div class="text-lg font-bold text-neutral-200 tabular-nums">{{ playerStats().kills }}</div>
+          </div>
+          <div>
+            <span class="text-neutral-500">SKÓRE</span>
+            <div class="text-lg font-bold text-amber-400 tabular-nums">{{ playerStats().score }}</div>
+          </div>
+        </div>
+
+        <button
+          data-start="true"
+          (click)="restartGame()"
+          type="button"
+          class="w-full py-3.5 bg-gradient-to-r from-amber-500 via-rose-600 to-purple-600 hover:from-amber-400 hover:to-purple-500 text-white font-black tracking-widest rounded-xl transition-all shadow-xl shadow-amber-950/60 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <mat-icon>military_tech</mat-icon>
+          <span>HRÁT ZNOVU JAKO KRÁL</span>
+        </button>
+      </div>
+    </div>
+  }
+</div>

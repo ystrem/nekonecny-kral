@@ -1,0 +1,6 @@
+{
+  "name": "Vzestup Nekonečného krále: Pád Azraka",
+  "description": "Epická 3D akční hra: Spoj se s Kostlivým Kaiem, osedlej rudo-fialového titána T-Rexe a svrhni Azraka!",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
