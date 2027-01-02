@@ -1,3 +1,4 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -5,15 +6,26 @@ import {
   ElementRef,
   OnDestroy,
   OnInit,
+  PLATFORM_ID,
   computed,
+  inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { GameEngine2D } from './game/engine-2d';
-import { clampPlayerCount, getControlLabel, INITIAL_PLAYER_STATS, INITIAL_QUESTS } from './game/rules';
+import {
+  CHAPTER_LIST,
+  clampPlayerCount,
+  getControlLabel,
+  INITIAL_PLAYER_STATS,
+  INITIAL_QUESTS,
+  normalizeChapterId,
+} from './game/rules';
 import {
   BossHudSnapshot,
+  ChapterHudSnapshot,
+  ChapterId,
   GamepadSlotStatus,
   GameState,
   HeroHudSnapshot,
@@ -21,23 +33,31 @@ import {
   PlayerStats,
   PlayerWeapon,
   Quest,
+  RealmMapNode,
 } from './game/types';
+import { WorldMap } from './game/world-map';
 
 @Component({
   selector: 'app-root',
-  imports: [MatIconModule],
+  imports: [MatIconModule, WorldMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App implements OnInit, AfterViewInit, OnDestroy {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly isBrowser = isPlatformBrowser(this.platformId);
+
   public canvasContainer = viewChild<ElementRef<HTMLDivElement>>('canvasContainer');
   private engine: GameEngine2D | null = null;
 
   public readonly playerCountOptions: readonly PlayerCount[] = [1, 2, 3, 4];
+  public readonly chapterOptions = CHAPTER_LIST;
 
   public gameState = signal<GameState>('title');
   public selectedPlayerCount = signal<PlayerCount>(4);
+  public selectedChapter = signal<ChapterId>('throne');
+  public activeMapNodeId = signal<string>('throne');
   public playerStats = signal<PlayerStats>({ ...INITIAL_PLAYER_STATS });
   public quests = signal<Quest[]>(INITIAL_QUESTS.map((q) => ({ ...q })));
   public heroes = signal<HeroHudSnapshot[]>([]);
@@ -53,6 +73,14 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
     maxHp: 1100,
     active: false,
     seated: true,
+  });
+  public chapterHud = signal<ChapterHudSnapshot>({
+    id: 'throne',
+    title: 'I. Trůn kosti',
+    zoneName: 'Azrak & 2 T-Rexové',
+    progress: 0,
+    maxProgress: 1,
+    gateOpen: false,
   });
   public titanFreed = signal<boolean>(false);
   public activeMessage = signal<{ text: string; type: string } | null>(null);
@@ -77,9 +105,25 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
     return Math.max(0, Math.min(100, Math.round((s.titanHeat / s.maxTitanHeat) * 100)));
   });
 
+  public novaPercent = computed(() => {
+    const s = this.playerStats();
+    return Math.max(0, Math.min(100, Math.round((s.novaCharge / Math.max(1, s.novaMaxCharge)) * 100)));
+  });
+
+  public novaReady = computed(() => {
+    const s = this.playerStats();
+    return s.novaMaxCharge > 0 && s.novaCharge >= s.novaMaxCharge;
+  });
+
   public bossHpPercent = computed(() => {
     const b = this.boss();
     return Math.max(0, Math.min(100, Math.round((b.hp / Math.max(1, b.maxHp)) * 100)));
+  });
+
+  public overworldProgressPercent = computed(() => {
+    const c = this.chapterHud();
+    if (c.id !== 'overworld') return 0;
+    return Math.max(0, Math.min(100, c.progress));
   });
 
   public heroHpPercent(hero: HeroHudSnapshot): number {
@@ -92,21 +136,31 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
 
   private messageTimeout: number | null = null;
   private shouldAutostart = false;
+  private shouldOpenMap = false;
 
   ngOnInit() {
-    if (typeof window !== 'undefined') {
+    if (this.isBrowser) {
       const urlParams = new URLSearchParams(window.location.search);
       const rawPlayers = Number(urlParams.get('players'));
       if (Number.isFinite(rawPlayers) && rawPlayers >= 1) {
         this.selectedPlayerCount.set(clampPlayerCount(rawPlayers));
       }
+      const rawChapter = urlParams.get('chapter');
+      if (rawChapter) {
+        this.selectedChapter.set(normalizeChapterId(rawChapter));
+      }
       if (urlParams.get('autostart') === '1') {
         this.shouldAutostart = true;
+      }
+      if (urlParams.get('map') === '1') {
+        this.shouldOpenMap = true;
       }
     }
   }
 
   ngAfterViewInit() {
+    if (!this.isBrowser) return;
+
     const container = this.canvasContainer()?.nativeElement;
     if (!container) return;
 
@@ -118,15 +172,20 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
       onHeroesChange: (heroes) => this.heroes.set(heroes),
       onGamepadsChange: (slots) => this.gamepads.set(slots),
       onBossChange: (boss) => this.boss.set(boss),
+      onChapterChange: (chapter) => this.chapterHud.set(chapter),
       onTitanFreedChange: (freed) => this.titanFreed.set(freed),
       onMessage: (text, type) => this.showMessage(text, type),
       onToggleQuestLog: () => this.toggleQuestLog(),
     };
     this.engine.setPlayerCount(this.selectedPlayerCount());
+    this.engine.setStartChapter(this.selectedChapter());
 
     if (this.shouldAutostart) {
       this.shouldAutostart = false;
-      this.engine.start(this.selectedPlayerCount());
+      this.engine.start(this.selectedPlayerCount(), this.selectedChapter());
+    } else if (this.shouldOpenMap) {
+      this.shouldOpenMap = false;
+      this.engine.openMap();
     }
   }
 
@@ -135,8 +194,14 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
       this.engine.dispose();
       this.engine = null;
     }
-    if (this.messageTimeout) {
+    if (this.messageTimeout && this.isBrowser) {
       window.clearTimeout(this.messageTimeout);
+    }
+  }
+
+  private blurActiveElement() {
+    if (this.isBrowser && typeof document !== 'undefined') {
+      (document.activeElement as HTMLElement | null)?.blur?.();
     }
   }
 
@@ -145,30 +210,59 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
     this.engine?.setPlayerCount(count);
   }
 
-  public startGame() {
-    if (!this.engine) return;
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    this.engine.start(this.selectedPlayerCount());
+  public setChapter(chapter: ChapterId) {
+    this.selectedChapter.set(chapter);
+    this.engine?.setStartChapter(chapter);
   }
 
-  public restartGame() {
+  public startGame() {
     if (!this.engine) return;
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    this.engine.restart(this.selectedPlayerCount());
+    this.blurActiveElement();
+    this.engine.start(this.selectedPlayerCount(), this.selectedChapter());
+  }
+
+  public restartGame(chapter?: ChapterId) {
+    if (!this.engine) return;
+    const target = chapter ?? this.selectedChapter();
+    this.selectedChapter.set(target);
+    this.blurActiveElement();
+    this.engine.restart(this.selectedPlayerCount(), target);
+  }
+
+  public openMap() {
+    if (!this.engine) return;
+    this.blurActiveElement();
+    this.engine.openMap();
+  }
+
+  public closeMap() {
+    this.blurActiveElement();
+    this.engine?.closeMap();
+  }
+
+  public launchFromMap(node: RealmMapNode) {
+    if (!this.engine) return;
+    this.selectedChapter.set(node.chapter);
+    this.activeMapNodeId.set(node.id);
+    this.blurActiveElement();
+    this.engine.start(this.selectedPlayerCount(), node.chapter, {
+      castleRoomIndex: node.castleRoomIndex,
+      overworldStartRatio: node.overworldStartRatio,
+    });
   }
 
   public returnToTitle() {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.blurActiveElement();
     this.engine?.returnToTitle();
   }
 
   public pauseGame() {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.blurActiveElement();
     this.engine?.pause();
   }
 
   public resumeGame() {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.blurActiveElement();
     this.engine?.resume();
   }
 
@@ -179,18 +273,23 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public toggleMount() {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.blurActiveElement();
     this.engine?.toggleMount(0);
   }
 
   public selectWeapon(weapon: PlayerWeapon) {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.blurActiveElement();
     this.engine?.switchWeapon(weapon);
   }
 
   public commandRaptors() {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    this.blurActiveElement();
     this.engine?.commandRaptors();
+  }
+
+  public triggerNova() {
+    this.blurActiveElement();
+    this.engine?.triggerNovaBlast(0);
   }
 
   public toggleQuestLog() {
@@ -199,6 +298,7 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
 
   public showMessage(text: string, type: 'info' | 'quest' | 'critical' = 'info') {
     this.activeMessage.set({ text, type });
+    if (!this.isBrowser) return;
     if (this.messageTimeout) {
       window.clearTimeout(this.messageTimeout);
     }

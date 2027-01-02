@@ -11,6 +11,7 @@ export interface PlayerInputFrame {
   dashJustPressed: boolean;
   mountJustPressed: boolean;
   raptorsJustPressed: boolean;
+  novaJustPressed: boolean;
   weaponCycleJustPressed: boolean;
   pauseJustPressed: boolean;
   confirmJustPressed: boolean;
@@ -28,6 +29,7 @@ const EMPTY_INPUT = (): PlayerInputFrame => ({
   dashJustPressed: false,
   mountJustPressed: false,
   raptorsJustPressed: false,
+  novaJustPressed: false,
   weaponCycleJustPressed: false,
   pauseJustPressed: false,
   confirmJustPressed: false,
@@ -113,7 +115,9 @@ export class MultiInputManager {
       window.addEventListener('keydown', this.boundKeyDown);
       window.addEventListener('keyup', this.boundKeyUp);
       window.addEventListener('blur', this.boundBlur);
-      document.addEventListener('visibilitychange', this.boundVisibility);
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', this.boundVisibility);
+      }
       window.addEventListener('gamepadconnected', this.boundGamepadConnected);
       window.addEventListener('gamepaddisconnected', this.boundGamepadDisconnected);
       this.refreshGamepadList();
@@ -125,7 +129,9 @@ export class MultiInputManager {
       window.removeEventListener('keydown', this.boundKeyDown);
       window.removeEventListener('keyup', this.boundKeyUp);
       window.removeEventListener('blur', this.boundBlur);
-      document.removeEventListener('visibilitychange', this.boundVisibility);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', this.boundVisibility);
+      }
       window.removeEventListener('gamepadconnected', this.boundGamepadConnected);
       window.removeEventListener('gamepaddisconnected', this.boundGamepadDisconnected);
     }
@@ -240,6 +246,10 @@ export class MultiInputManager {
         frame.mountJustPressed = justBtn(3);
         frame.weaponCycleJustPressed = justBtn(4);
         frame.raptorsJustPressed = justBtn(5);
+        frame.novaJustPressed =
+          justBtn(8) ||
+          ((btn(4) && btn(5)) && (justBtn(4) || justBtn(5))) ||
+          ((btn(10) && btn(11)) && (justBtn(10) || justBtn(11)));
         frame.sprint = btn(6) || btn(10);
         frame.pauseJustPressed = justBtn(9);
         frame.confirmJustPressed = justBtn(0) || justBtn(9);
@@ -251,6 +261,7 @@ export class MultiInputManager {
           frame.specialJustPressed ||
           frame.mountJustPressed ||
           frame.raptorsJustPressed ||
+          frame.novaJustPressed ||
           frame.weaponCycleJustPressed;
       }
 
@@ -305,6 +316,10 @@ export class MultiInputManager {
       p1.raptorsJustPressed = true;
       p1.hasManualInput = true;
     }
+    if (this.keysJustPressed.has('KeyG') || this.keysJustPressed.has('KeyV')) {
+      p1.novaJustPressed = true;
+      p1.hasManualInput = true;
+    }
     if (
       this.keysJustPressed.has('KeyR') ||
       this.keysJustPressed.has('Digit1') ||
@@ -351,6 +366,10 @@ export class MultiInputManager {
       }
       if (this.keysJustPressed.has('Comma') || this.keysJustPressed.has('Numpad2')) {
         p2.specialJustPressed = true;
+        p2.hasManualInput = true;
+      }
+      if (this.keysJustPressed.has('Numpad3')) {
+        p2.novaJustPressed = true;
         p2.hasManualInput = true;
       }
     }

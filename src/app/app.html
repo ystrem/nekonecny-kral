@@ -4,7 +4,7 @@
 
   <!-- TITLE SCREEN -->
   @if (gameState() === 'title') {
-    <div class="absolute inset-0 z-20 flex flex-col justify-between p-6 sm:p-10 pointer-events-none bg-gradient-to-r from-neutral-950/90 via-neutral-950/45 to-neutral-950/35">
+    <div class="absolute inset-0 z-20 flex flex-col justify-between p-5 sm:p-8 pointer-events-none bg-gradient-to-r from-neutral-950/90 via-neutral-950/45 to-neutral-950/25">
       <!-- Top Bar -->
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3 pointer-events-auto">
@@ -12,8 +12,8 @@
             <mat-icon class="text-2xl">shield</mat-icon>
           </div>
           <div>
-            <span class="text-xs font-bold tracking-widest uppercase text-red-400">2D Co-op Aréna · Až 4 Gamepady</span>
-            <p class="text-xs text-neutral-400">Trůn kosti · Krvácející T-Rex · Fialové kostry</p>
+            <span class="text-xs font-bold tracking-widest uppercase text-red-400">2D Co-op · až 4 T-Rexové · 4 Gamepady</span>
+            <p class="text-xs text-neutral-400">Trůn kosti · Temný hrad (Dark Ages) · Cesta na 4 T-Rexech</p>
           </div>
         </div>
         <button
@@ -26,16 +26,16 @@
         </button>
       </div>
 
-      <!-- Main Title Lockup + Player Count & Gamepad Selector -->
+      <!-- Main Title Lockup + Chapter & Player Selector -->
       <div class="max-w-xl my-auto pointer-events-auto">
-        <div class="mb-3">
-          <svg viewBox="0 0 540 96" class="w-full max-w-md h-auto">
-            <path d="M 270 6 L 286 24 L 270 36 L 254 24 Z" fill="#f59e0b" />
-            <path d="M 238 18 L 249 28 L 233 32 Z" fill="#dc2626" />
-            <path d="M 302 18 L 291 28 L 307 32 Z" fill="#a855f7" />
+        <div class="mb-2.5">
+          <svg viewBox="0 0 540 94" class="w-full max-w-md h-auto">
+            <path d="M 270 5 L 286 23 L 270 35 L 254 23 Z" fill="#f59e0b" />
+            <path d="M 238 17 L 249 27 L 233 31 Z" fill="#dc2626" />
+            <path d="M 302 17 L 291 27 L 307 31 Z" fill="#a855f7" />
             <text
               x="270"
-              y="66"
+              y="64"
               text-anchor="middle"
               font-family="system-ui, sans-serif"
               font-weight="900"
@@ -50,38 +50,64 @@
             </text>
             <text
               x="270"
-              y="88"
+              y="86"
               text-anchor="middle"
               font-family="system-ui, sans-serif"
               font-weight="700"
-              font-size="13"
-              letter-spacing="7"
+              font-size="11.5"
+              letter-spacing="4"
               fill="#d8b4fe"
             >
-              2D TRŮN KOSTI &amp; PÁD AZRAKA
+              TRŮN KOSTI · TEMNÝ HRAD · 4 T-REXOVÉ PO ZEMI
             </text>
           </svg>
         </div>
 
+        <!-- Chapter Selector (3 Chapters) -->
+        <div class="mb-3 p-3.5 rounded-2xl bg-neutral-950/90 border border-neutral-800">
+          <span class="block text-[11px] font-extrabold uppercase tracking-wider text-orange-400 mb-2">
+            Kapitola výpravy (živý náhled)
+          </span>
+          <div class="grid grid-cols-3 gap-2">
+            @for (ch of chapterOptions; track ch.id) {
+              <button
+                type="button"
+                (click)="setChapter(ch.id)"
+                [attr.aria-pressed]="selectedChapter() === ch.id"
+                class="p-2 rounded-xl border text-left transition-colors cursor-pointer"
+                [class.bg-amber-950]="selectedChapter() === ch.id"
+                [class.border-amber-500]="selectedChapter() === ch.id"
+                [class.text-white]="selectedChapter() === ch.id"
+                [class.bg-neutral-900]="selectedChapter() !== ch.id"
+                [class.border-neutral-800]="selectedChapter() !== ch.id"
+                [class.text-neutral-400]="selectedChapter() !== ch.id"
+              >
+                <div class="text-[11px] font-extrabold leading-tight">{{ ch.shortLabel }}</div>
+                <div class="text-[10px] opacity-80 mt-0.5 truncate">{{ ch.subtitle }}</div>
+              </button>
+            }
+          </div>
+        </div>
+
         <!-- Player Count Selector (1–4 panáčci) -->
-        <div class="mb-4 p-4 rounded-2xl bg-neutral-950/90 border border-neutral-800">
-          <div class="flex items-center justify-between mb-2.5">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">
+        <div class="mb-3.5 p-3.5 rounded-2xl bg-neutral-950/90 border border-neutral-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
               Počet panáčků ve hře
             </span>
-            <span class="text-xs font-mono tabular-nums text-neutral-400">
+            <span class="text-[11px] font-mono tabular-nums text-neutral-400">
               Gamepady: {{ connectedGamepadCount() }} / 4
             </span>
           </div>
 
-          <div class="grid grid-cols-4 gap-2 mb-3">
+          <div class="grid grid-cols-4 gap-2 mb-2.5">
             @for (count of playerCountOptions; track count) {
               <button
                 type="button"
                 (click)="setPlayerCount(count)"
                 [attr.aria-pressed]="selectedPlayerCount() === count"
                 [attr.aria-label]="count === 1 ? '1 panáček' : count + ' panáčci'"
-                class="py-2.5 px-2 rounded-xl border text-center font-mono font-black transition-colors cursor-pointer"
+                class="py-2 px-2 rounded-xl border text-center font-mono font-black transition-colors cursor-pointer"
                 [class.bg-red-950]="selectedPlayerCount() === count"
                 [class.border-red-500]="selectedPlayerCount() === count"
                 [class.text-white]="selectedPlayerCount() === count"
@@ -89,19 +115,18 @@
                 [class.border-neutral-800]="selectedPlayerCount() !== count"
                 [class.text-neutral-400]="selectedPlayerCount() !== count"
               >
-                <div class="text-lg leading-none tabular-nums">{{ count }}</div>
-                <div class="text-[10px] mt-1 font-sans font-bold tracking-wide">
+                <div class="text-base leading-none tabular-nums">{{ count }}</div>
+                <div class="text-[10px] mt-0.5 font-sans font-bold tracking-wide">
                   {{ count === 1 ? 'panáček' : 'panáčci' }}
                 </div>
               </button>
             }
           </div>
 
-          <!-- 4 Gamepad Connection Slots -->
           <div class="grid grid-cols-4 gap-1.5">
             @for (pad of gamepads(); track pad.index) {
               <div
-                class="px-2 py-1.5 rounded-lg border text-[10px] font-mono flex items-center justify-center gap-1"
+                class="px-2 py-1 rounded-lg border text-[10px] font-mono flex items-center justify-center gap-1"
                 [class.bg-emerald-950]="pad.connected"
                 [class.border-emerald-500]="pad.connected"
                 [class.text-emerald-300]="pad.connected"
@@ -114,9 +139,6 @@
               </div>
             }
           </div>
-          <p class="mt-2 text-[11px] text-neutral-400">
-            Nepřipojené sloty automaticky pomáhají jako AI spojenci. Stiskni tlačítko na gamepadu 1–4 a převezmeš ovládání!
-          </p>
         </div>
 
         <!-- Start CTAs -->
@@ -125,16 +147,26 @@
             data-start="true"
             (click)="startGame()"
             type="button"
-            class="px-8 py-3.5 bg-red-600 hover:bg-red-500 text-white font-extrabold tracking-wider rounded-xl shadow-md transition-colors flex items-center gap-2.5 cursor-pointer"
+            class="px-7 py-3 bg-red-600 hover:bg-red-500 text-white font-extrabold tracking-wider rounded-xl shadow-md transition-colors flex items-center gap-2 cursor-pointer"
           >
             <mat-icon>swords</mat-icon>
             <span>VSTOUPIT DO BOJE ({{ selectedPlayerCount() }})</span>
           </button>
 
           <button
+            data-open-map="true"
+            (click)="openMap()"
+            type="button"
+            class="px-5 py-3 bg-amber-950/90 hover:bg-amber-900 border border-amber-500/80 text-amber-200 font-extrabold tracking-wide rounded-xl shadow-md transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <mat-icon>map</mat-icon>
+            <span>MAPA ŘÍŠE [N]</span>
+          </button>
+
+          <button
             (click)="toggleQuestLog()"
             type="button"
-            class="px-5 py-3.5 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-700/70 text-neutral-200 font-bold tracking-wide rounded-xl transition-colors flex items-center gap-2 cursor-pointer"
+            class="px-5 py-3 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-700/70 text-neutral-200 font-bold tracking-wide rounded-xl transition-colors flex items-center gap-2 cursor-pointer"
           >
             <mat-icon>menu_book</mat-icon>
             <span>ÚKOLNÍK</span>
@@ -142,22 +174,20 @@
         </div>
       </div>
 
-      <!-- Single Flat Control Hint Line -->
-      <div class="border-t border-neutral-800/80 pt-3 flex flex-wrap items-center justify-between text-xs text-neutral-400 gap-2">
+      <div class="border-t border-neutral-800/80 pt-2.5 flex flex-wrap items-center justify-between text-xs text-neutral-400 gap-2">
         <p class="font-mono tracking-wide">
-          H1: WASD + Mezerník · H2: Šipky + / · Gamepad 1–4: Páčka + A útok · B úskok · X spec. · Y Titán · RB smečka · Esc pauza
+          H1: WASD + Mezerník · H2: Šipky + / · Mapa říše: [N] · Nova: [G] / gesto ↑ / LB+RB · Gamepad 1–4: A útok · B úskok · X spec. · Y T-Rex · Esc pauza
         </p>
-        <span class="text-neutral-500 font-mono tabular-nums">2D Arena · {{ selectedPlayerCount() }} / 4 hrdinů</span>
+        <span class="text-neutral-500 font-mono tabular-nums">2D · {{ selectedPlayerCount() }} / 4 hrdinů · {{ selectedChapter() === 'overworld' ? '4 T-Rexové' : '2 T-Rexové' }}</span>
       </div>
     </div>
   }
 
-  <!-- PLAYING HUD (World-Matched, Zero backdrop-filter, >=85% unobstructed playfield) -->
+  <!-- PLAYING HUD -->
   @if (gameState() === 'playing') {
     <div class="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
-      <!-- TOP PERIMETER CLUSTERS -->
       <div class="flex items-start justify-between gap-3 w-full">
-        <!-- TOP-LEFT: Active 1–4 Heroes Status & Weapon Slots -->
+        <!-- TOP-LEFT: Heroes Status & Weapon Slots -->
         <div class="pointer-events-auto flex flex-col gap-2 max-w-[270px] w-full">
           <div class="bg-neutral-950/90 border border-neutral-800 rounded-xl p-2.5 shadow-md">
             <div class="grid grid-cols-1 gap-1.5">
@@ -193,7 +223,6 @@
               }
             </div>
 
-            <!-- Shared Energy & Titan Heat -->
             <div class="mt-2 pt-2 border-t border-neutral-800/80 grid grid-cols-2 gap-2 text-[10px] font-mono">
               <div>
                 <div class="flex justify-between text-neutral-400 mb-0.5">
@@ -206,7 +235,7 @@
               </div>
               <div>
                 <div class="flex justify-between text-neutral-400 mb-0.5">
-                  <span>ŽÁR T-REXE</span>
+                  <span>ŽÁR TITÁNŮ</span>
                   <span class="tabular-nums text-amber-400">{{ titanHeatPercent() }}%</span>
                 </div>
                 <div class="w-full h-1.5 bg-neutral-900 rounded-full overflow-hidden">
@@ -215,7 +244,6 @@
               </div>
             </div>
 
-            <!-- Weapon Hotbar -->
             <div class="grid grid-cols-3 gap-1 mt-2">
               <button
                 type="button"
@@ -265,22 +293,40 @@
           </div>
         </div>
 
-        <!-- TOP-CENTER: Active Quest & Boss Bar -->
+        <!-- TOP-CENTER: Chapter Zone, Quest & Overworld Progress / Boss Bar -->
         <div class="flex flex-col items-center gap-1.5 max-w-md w-full">
           <div class="bg-neutral-950/90 border border-amber-600/50 rounded-full px-4 py-1.5 shadow-md flex items-center gap-2.5">
-            <span class="text-[11px] font-mono font-bold text-amber-300 uppercase tracking-wider truncate">
-              {{ activeQuest().badge }}: {{ activeQuest().title }}
+            <span class="text-[11px] font-mono font-black text-orange-400 uppercase tracking-wider shrink-0">
+              {{ chapterHud().title }}
             </span>
-            <span class="text-[11px] font-mono tabular-nums text-neutral-200 bg-neutral-900 px-2 py-0.5 rounded border border-neutral-700">
-              {{ activeQuest().progress }} / {{ activeQuest().maxProgress }}
+            <span class="text-neutral-600">·</span>
+            <span class="text-[11px] font-mono font-bold text-amber-200 truncate">
+              {{ chapterHud().zoneName }}
             </span>
           </div>
+
+          @if (chapterHud().id === 'overworld') {
+            <div class="w-full max-w-xs bg-neutral-950/90 border border-emerald-600/60 rounded-xl px-3 py-1.5 shadow-md">
+              <div class="flex justify-between text-[10px] font-mono font-bold text-emerald-300 mb-1">
+                <span>HRAD → NEKONEČNÝ OBZOR</span>
+                <span class="tabular-nums">{{ overworldProgressPercent() }}%</span>
+              </div>
+              <div class="w-full h-2 bg-neutral-900 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-orange-500 via-emerald-400 to-amber-300 transition-all duration-100" [style.width.%]="overworldProgressPercent()"></div>
+              </div>
+            </div>
+          } @else {
+            <div class="bg-neutral-950/85 border border-neutral-800 rounded-full px-3 py-1 flex items-center gap-2 text-[10px] font-mono text-neutral-300">
+              <span class="truncate">{{ activeQuest().badge }}: {{ activeQuest().title }}</span>
+              <span class="tabular-nums text-amber-300 font-bold shrink-0">{{ activeQuest().progress }}/{{ activeQuest().maxProgress }}</span>
+            </div>
+          }
 
           @if (boss().active) {
             <div class="w-full max-w-xs bg-neutral-950/90 border border-red-600/60 rounded-xl px-3 py-1.5 shadow-md">
               <div class="flex justify-between text-[10px] font-mono font-bold text-red-300 mb-1">
-                <span>{{ boss().name }}</span>
-                <span class="tabular-nums">{{ boss().hp }} / {{ boss().maxHp }}</span>
+                <span class="truncate">{{ boss().name }}</span>
+                <span class="tabular-nums shrink-0 ml-2">{{ boss().hp }} / {{ boss().maxHp }}</span>
               </div>
               <div class="w-full h-2 bg-neutral-900 rounded-full overflow-hidden">
                 <div class="h-full bg-red-600 transition-all duration-100" [style.width.%]="bossHpPercent()"></div>
@@ -341,10 +387,10 @@
               [class.bg-neutral-900]="!titanFreed()"
               [class.border-neutral-700]="!titanFreed()"
               [class.text-neutral-500]="!titanFreed()"
-              title="Osedlat T-Rexe [T / Y]"
+              title="Osedlat nejbližšího T-Rexe [T / Y]"
             >
               <mat-icon class="text-sm leading-none">sports_kabaddi</mat-icon>
-              <span>{{ playerStats().isMounted ? 'Sesednout' : 'Titán [T]' }}</span>
+              <span>{{ playerStats().isMounted ? 'T-Rex' : 'T-Rex [T]' }}</span>
             </button>
 
             <button
@@ -355,6 +401,18 @@
               [attr.aria-label]="isMuted() ? 'Zapnout zvuk' : 'Ztlumit zvuk'"
             >
               <mat-icon class="text-base">{{ isMuted() ? 'volume_off' : 'volume_up' }}</mat-icon>
+            </button>
+
+            <button
+              (click)="openMap()"
+              type="button"
+              tabindex="-1"
+              data-open-map="true"
+              class="w-8 h-8 rounded-lg bg-amber-950/90 hover:bg-amber-900 border border-amber-500/60 text-amber-300 flex items-center justify-center cursor-pointer"
+              aria-label="Mapa říše"
+              title="Mapa říše [N]"
+            >
+              <mat-icon class="text-base">map</mat-icon>
             </button>
 
             <button
@@ -391,13 +449,13 @@
         </div>
       </div>
 
-      <!-- BOTTOM QUEST LOG (Collapsible) -->
+      <!-- BOTTOM QUEST LOG -->
       @if (showQuestLog()) {
-        <div class="pointer-events-auto self-center max-w-3xl w-full bg-neutral-950/95 border border-neutral-800 rounded-2xl p-4 shadow-xl">
+        <div class="pointer-events-auto self-center max-w-4xl w-full bg-neutral-950/95 border border-neutral-800 rounded-2xl p-4 shadow-xl">
           <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-neutral-800">
             <h2 class="text-xs font-black tracking-wider uppercase text-neutral-200 flex items-center gap-2">
               <mat-icon class="text-amber-500 text-base">auto_stories</mat-icon>
-              HLAVNÍ ÚKOLNÍK
+              HLAVNÍ ÚKOLNÍK VÝPRAVY (6 ÚKOLŮ)
             </h2>
             <button
               (click)="toggleQuestLog()"
@@ -409,7 +467,7 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             @for (quest of quests(); track quest.id) {
               <div
                 class="p-2.5 rounded-xl border text-xs"
@@ -422,19 +480,56 @@
                 [class.opacity-55]="quest.status === 'locked'"
               >
                 <div class="flex items-center justify-between mb-1">
-                  <span class="font-bold font-mono text-[11px]" [class.text-amber-300]="quest.status === 'active'" [class.text-emerald-400]="quest.status === 'completed'">
+                  <span class="font-bold font-mono text-[11px] truncate" [class.text-amber-300]="quest.status === 'active'" [class.text-emerald-400]="quest.status === 'completed'">
                     {{ quest.badge }}: {{ quest.title }}
                   </span>
-                  <span class="text-[10px] font-mono tabular-nums text-neutral-400">
+                  <span class="text-[10px] font-mono tabular-nums text-neutral-400 shrink-0 ml-1">
                     {{ quest.progress }}/{{ quest.maxProgress }}
                   </span>
                 </div>
-                <p class="text-[11px] text-neutral-400 leading-tight">{{ quest.description }}</p>
+                <p class="text-[10px] text-neutral-400 leading-tight">{{ quest.description }}</p>
               </div>
             }
           </div>
         </div>
       }
+
+      <!-- BOTTOM-CENTER: Screen-Clearing Ultimate Attack Button -->
+      <div class="pointer-events-auto self-center flex flex-col items-center gap-1 mt-2">
+        <button
+          type="button"
+          tabindex="-1"
+          data-nova="true"
+          (click)="triggerNova()"
+          [disabled]="!novaReady()"
+          class="relative overflow-hidden min-w-[230px] px-5 py-2.5 rounded-2xl border-2 font-black tracking-wider shadow-lg transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:cursor-not-allowed"
+          [class.bg-amber-950]="novaReady()"
+          [class.border-amber-300]="novaReady()"
+          [class.text-amber-100]="novaReady()"
+          [class.hover:bg-amber-900]="novaReady()"
+          [class.animate-pulse]="novaReady()"
+          [class.bg-neutral-950]="!novaReady()"
+          [class.border-neutral-700]="!novaReady()"
+          [class.text-neutral-400]="!novaReady()"
+          [attr.aria-label]="novaReady() ? 'Spustit Světelnou Novu [G] nebo tahem nahoru' : 'Světelná Nova se nabíjí ' + novaPercent() + '%'"
+          title="Plošný útok Světelná Nova: [G] / [V] / táhni nahoru ↑ / LB+RB / 2 prsty"
+        >
+          <span
+            class="absolute inset-y-0 left-0 transition-all duration-150 pointer-events-none"
+            [style.width.%]="novaPercent()"
+            [style.background]="novaReady() ? 'linear-gradient(90deg, rgba(245,158,11,0.45), rgba(253,224,71,0.55), rgba(192,132,252,0.45))' : 'rgba(168,85,247,0.22)'"
+          ></span>
+          <mat-icon class="relative z-10 text-xl leading-none" [class.text-amber-300]="novaReady()">auto_awesome</mat-icon>
+          <span class="relative z-10 flex flex-col items-start leading-tight">
+            <span class="text-xs font-black tracking-widest">
+              {{ novaReady() ? 'SVĚTELNÁ NOVA [G]' : 'NOVA SE NABÍJÍ · ' + novaPercent() + '%' }}
+            </span>
+            <span class="text-[9px] font-mono font-bold opacity-85">
+              {{ novaReady() ? 'Gesto ↑ · LB+RB · 2 prsty' : 'Znič nepřátele pro rychlejší nabití' }}
+            </span>
+          </span>
+        </button>
+      </div>
     </div>
   }
 
@@ -461,7 +556,23 @@
           </div>
         </div>
 
-        <!-- Change Player Count before Retry -->
+        <div class="mb-3">
+          <span class="block text-[11px] font-mono text-neutral-400 mb-1.5 uppercase">
+            Skočit do kapitoly
+          </span>
+          <div class="grid grid-cols-3 gap-1.5">
+            @for (ch of chapterOptions; track ch.id) {
+              <button
+                type="button"
+                (click)="restartGame(ch.id)"
+                class="py-1.5 px-1 rounded-lg border text-[10px] font-bold cursor-pointer bg-neutral-950 border-neutral-800 hover:border-amber-500 text-neutral-200"
+              >
+                {{ ch.shortLabel }}
+              </button>
+            }
+          </div>
+        </div>
+
         <div class="mb-4">
           <span class="block text-[11px] font-mono text-neutral-400 mb-1.5 uppercase">
             Počet panáčků pro novou hru
@@ -496,6 +607,15 @@
           </button>
 
           <button
+            (click)="openMap()"
+            type="button"
+            class="w-full py-2.5 bg-amber-950 hover:bg-amber-900 border border-amber-500/70 text-amber-200 font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <mat-icon>map</mat-icon>
+            <span>MAPA ŘÍŠE [N]</span>
+          </button>
+
+          <button
             (click)="restartGame()"
             type="button"
             class="w-full py-3 bg-neutral-800 hover:bg-neutral-700 text-neutral-100 font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
@@ -526,8 +646,8 @@
         </div>
 
         <h2 class="text-xl font-black tracking-wider text-red-400 mb-2">PADLI JSTE V BOJI</h2>
-        <p class="text-neutral-300 text-sm mb-5">
-          Azrak si udržel Trůn kosti. Zvol počet panáčků a zkus to znovu!
+        <p class="text-neutral-300 text-sm mb-4">
+          Zvol kapitolu i počet panáčků a zkus výpravu znovu!
         </p>
 
         <div class="grid grid-cols-2 gap-3 mb-4 bg-neutral-950 p-3 rounded-xl border border-neutral-800 text-xs font-mono">
@@ -541,7 +661,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-4 gap-1.5 mb-4">
+        <div class="grid grid-cols-4 gap-1.5 mb-3">
           @for (count of playerCountOptions; track count) {
             <button
               type="button"
@@ -572,66 +692,74 @@
     </div>
   }
 
-  <!-- VICTORY MODAL -->
-  @if (gameState() === 'victory') {
-    <div class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-neutral-950/90">
-      <div class="bg-neutral-900 border border-amber-500 rounded-2xl p-7 max-w-lg w-full shadow-2xl text-center">
-        <div class="w-16 h-16 rounded-full bg-amber-950 border-2 border-amber-400 flex items-center justify-center mx-auto mb-3 text-amber-400">
-          <mat-icon class="text-4xl">workspace_premium</mat-icon>
-        </div>
+  <!-- WORLD MAP (Castle Crashers style) -->
+  @if (gameState() === 'map') {
+    <app-world-map
+      [playerCount]="selectedPlayerCount()"
+      [activeNodeId]="activeMapNodeId()"
+      (selectNode)="launchFromMap($event)"
+      (closeMap)="closeMap()"
+    />
+  }
 
-        <span class="text-xs font-mono font-bold tracking-widest text-amber-400 uppercase">
-          KORUNA VĚČNOSTI ZÍSKÁNA
-        </span>
-        <h2 class="text-2xl font-black tracking-widest text-white mt-1 mb-2">
+  <!-- VICTORY OVERLAY (framed top & bottom so the live celebrating T-Rexes shine in the center) -->
+  @if (gameState() === 'victory') {
+    <div class="absolute inset-0 z-30 flex flex-col justify-between p-4 sm:p-6 pointer-events-none bg-gradient-to-b from-neutral-950/80 via-transparent to-neutral-950/90">
+      <!-- Top Victory Banner -->
+      <div class="pointer-events-auto self-center max-w-2xl w-full bg-neutral-950/85 border border-amber-400/80 rounded-2xl px-5 py-3.5 shadow-2xl text-center backdrop-blur-sm">
+        <div class="flex items-center justify-center gap-2 text-amber-400 mb-0.5">
+          <mat-icon class="text-2xl">workspace_premium</mat-icon>
+          <span class="text-[11px] font-mono font-bold tracking-widest uppercase">
+            TRŮN KOSTI · TEMNÝ HRAD · 4 T-REXOVÉ U CITADELY
+          </span>
+          <mat-icon class="text-2xl">workspace_premium</mat-icon>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black tracking-widest text-white">
           NEKONEČNÝ KRÁL
         </h2>
-        <p class="text-neutral-300 text-sm mb-5 leading-relaxed">
-          Azrak padl! Vystoupal jsi na Trůn kosti po boku Kostlivého Kaie, krvácejícího kostlivého T-Rexe a celé smečky dravců!
+        <p class="text-neutral-200 text-xs sm:text-sm mt-1">
+          Azrak padl a všichni T-Rexové řvou na oslavu u Zlaté citadely!
         </p>
+      </div>
 
-        <div class="grid grid-cols-3 gap-2.5 mb-4 bg-neutral-950 p-3.5 rounded-xl border border-amber-900/50 text-xs font-mono">
+      <!-- Bottom Compact Stats & Action Strip -->
+      <div class="pointer-events-auto self-center max-w-2xl w-full bg-neutral-950/90 border border-amber-500/70 rounded-2xl p-4 shadow-2xl backdrop-blur-sm">
+        <div class="grid grid-cols-3 gap-2.5 mb-3 bg-neutral-900/90 p-2.5 rounded-xl border border-amber-900/60 text-xs font-mono text-center">
           <div>
-            <span class="text-neutral-500">HRÁČI</span>
-            <div class="text-lg font-bold text-purple-300 tabular-nums">{{ selectedPlayerCount() }}</div>
+            <span class="text-neutral-400">HRÁČI</span>
+            <div class="text-base font-bold text-purple-300 tabular-nums">{{ selectedPlayerCount() }}</div>
           </div>
           <div>
-            <span class="text-neutral-500">ZABITÍ</span>
-            <div class="text-lg font-bold text-neutral-100 tabular-nums">{{ playerStats().kills }}</div>
+            <span class="text-neutral-400">ZABITÍ</span>
+            <div class="text-base font-bold text-neutral-100 tabular-nums">{{ playerStats().kills }}</div>
           </div>
           <div>
-            <span class="text-neutral-500">SKÓRE</span>
-            <div class="text-lg font-bold text-amber-400 tabular-nums">{{ playerStats().score }}</div>
+            <span class="text-neutral-400">SKÓRE</span>
+            <div class="text-base font-bold text-amber-400 tabular-nums">{{ playerStats().score }}</div>
           </div>
         </div>
 
-        <div class="grid grid-cols-4 gap-1.5 mb-4">
-          @for (count of playerCountOptions; track count) {
-            <button
-              type="button"
-              (click)="setPlayerCount(count)"
-              class="py-2 rounded-lg border font-mono font-bold text-sm cursor-pointer"
-              [class.bg-amber-950]="selectedPlayerCount() === count"
-              [class.border-amber-500]="selectedPlayerCount() === count"
-              [class.text-white]="selectedPlayerCount() === count"
-              [class.bg-neutral-950]="selectedPlayerCount() !== count"
-              [class.border-neutral-800]="selectedPlayerCount() !== count"
-              [class.text-neutral-400]="selectedPlayerCount() !== count"
-            >
-              {{ count }}
-            </button>
-          }
-        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            data-open-map="true"
+            (click)="openMap()"
+            type="button"
+            class="w-full py-3 bg-amber-950 hover:bg-amber-900 border border-amber-400 text-amber-200 font-black tracking-wider rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <mat-icon>map</mat-icon>
+            <span>MAPA ŘÍŠE</span>
+          </button>
 
-        <button
-          data-start="true"
-          (click)="restartGame()"
-          type="button"
-          class="w-full py-3.5 bg-amber-600 hover:bg-amber-500 text-neutral-950 font-black tracking-widest rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <mat-icon>replay</mat-icon>
-          <span>ZKUSIT ZNOVU</span>
-        </button>
+          <button
+            data-start="true"
+            (click)="restartGame('throne')"
+            type="button"
+            class="w-full py-3 bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black tracking-widest rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <mat-icon>replay</mat-icon>
+            <span>ZKUSIT ZNOVU</span>
+          </button>
+        </div>
       </div>
     </div>
   }
